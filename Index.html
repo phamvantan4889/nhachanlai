@@ -1,0 +1,1623 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chấm Công - Cơ Khí Phạm Tân</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- html2canvas CDN để xuất ảnh báo cáo đen trắng -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#0f294a',
+            navyLight: '#1b3f6e',
+            brandRed: '#dc2626',
+            brandRedDark: '#b91c1c'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Hiệu ứng nhấp nháy nổi bật cho nút chấm công */
+    @keyframes pulseRing {
+      0% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65), 0 0 0 0 rgba(15, 41, 74, 0.45);
+        transform: scale(1);
+      }
+      50% {
+        box-shadow: 0 0 0 18px rgba(220, 38, 38, 0), 0 0 0 32px rgba(15, 41, 74, 0);
+        transform: scale(1.03);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(220, 38, 38, 0), 0 0 0 0 rgba(15, 41, 74, 0);
+        transform: scale(1);
+      }
+    }
+
+    .checkin-pulse {
+      animation: pulseRing 1.9s infinite ease-in-out;
+    }
+
+    /* Chế độ báo cáo đen trắng rõ nét khi xuất ảnh */
+    .bw-report {
+      background-color: #ffffff !important;
+      color: #000000 !important;
+      filter: grayscale(100%) contrast(1.25);
+    }
+    .bw-report * {
+      border-color: #000000 !important;
+      color: #000000 !important;
+      background-color: #ffffff !important;
+      box-shadow: none !important;
+    }
+    .bw-report th {
+      background-color: #e5e5e5 !important;
+      font-weight: 700 !important;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ===================== HEADER TOÀN CỤC ===================== -->
+  <header id="appHeader" class="hidden sticky top-0 z-30 bg-navy text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-brandRed flex items-center justify-center font-extrabold text-sm shrink-0 shadow">
+          PT
+        </div>
+        <div class="min-w-0">
+          <h1 id="headerBrandName" class="font-bold text-base sm:text-lg leading-tight truncate">Cơ Khí Phạm Tân</h1>
+          <div class="flex items-center gap-2 text-xs text-slate-200">
+            <span id="syncDot" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="syncStatusText" class="truncate">Đã kết nối Firebase</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden sm:block text-right mr-1">
+          <div id="headerUserName" class="text-sm font-semibold leading-tight">---</div>
+          <div id="headerUserRole" class="text-[11px] uppercase tracking-wider text-slate-300">---</div>
+        </div>
+        <button id="btnRefreshAll" type="button" title="Đồng bộ dữ liệu" class="p-2.5 rounded-xl bg-navyLight hover:bg-white/15 active:scale-95 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+        </button>
+        <button id="btnLogout" type="button" class="px-3 py-2 rounded-xl bg-brandRed hover:bg-brandRedDark text-xs sm:text-sm font-semibold active:scale-95 transition">
+          Đăng xuất
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MÀN HÌNH ĐĂNG NHẬP ===================== -->
+  <main id="loginView" class="flex-1 flex items-center justify-center p-4 bg-gradient-to-b from-navy via-navy to-slate-900">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200">
+      <div class="bg-navy text-white px-6 py-8 text-center relative">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-brandRed flex items-center justify-center text-2xl font-extrabold shadow-lg">
+          PT
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight" id="loginBrandName">CƠ KHÍ PHẠM TÂN</h1>
+        <p class="text-slate-300 text-sm mt-1">Hệ thống chấm công &amp; quản lý nhân sự</p>
+      </div>
+
+      <form id="loginForm" class="p-6 space-y-4">
+        <div>
+          <label for="loginUsername" class="block text-sm font-semibold text-slate-700 mb-1.5">Tài khoản</label>
+          <input id="loginUsername" type="text" autocomplete="username" required placeholder="Nhập tài khoản đăng nhập"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/20 outline-none text-base" />
+        </div>
+        <div>
+          <label for="loginPassword" class="block text-sm font-semibold text-slate-700 mb-1.5">Mật khẩu</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"
+            class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/20 outline-none text-base" />
+        </div>
+
+        <button id="btnLoginSubmit" type="submit"
+          class="w-full py-3.5 rounded-xl bg-navy hover:bg-navyLight text-white font-bold text-base shadow-lg shadow-navy/25 active:scale-[0.99] transition">
+          Đăng nhập
+        </button>
+
+        <div id="loginSyncInfo" class="text-center text-xs text-slate-400">Đang sẵn sàng kết nối Firebase...</div>
+      </form>
+    </div>
+  </main>
+
+  <!-- ===================== GIAO DIỆN NHÂN VIÊN (NV) ===================== -->
+  <div id="employeeApp" class="hidden flex-1 flex flex-col max-w-3xl w-full mx-auto pb-24">
+    <!-- Thanh Tab NV: 1 hàng 3 ô cân đối -->
+    <nav class="sticky top-[64px] z-20 bg-white border-b border-slate-200 px-3 py-2.5 shadow-sm">
+      <div class="grid grid-cols-3 gap-2 max-w-3xl mx-auto">
+        <button data-emp-tab="home" class="emp-tab-btn py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm border transition text-center">
+          Trang chủ
+        </button>
+        <button data-emp-tab="advances" class="emp-tab-btn py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm border transition text-center">
+          Ứng tiền
+        </button>
+        <button data-emp-tab="reports" class="emp-tab-btn py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm border transition text-center">
+          Báo cáo
+        </button>
+      </div>
+    </nav>
+
+    <div class="p-4 flex-1">
+      <!-- Tab NV 1: Trang chủ (Nút chấm công to ở giữa) -->
+      <section id="empTab-home" class="emp-tab-panel space-y-5">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-xs uppercase font-semibold text-slate-500">Nhân viên</p>
+            <h2 id="empHomeName" class="text-lg font-extrabold text-navy">---</h2>
+            <p id="empHomePhone" class="text-sm text-slate-600">---</p>
+          </div>
+          <div class="text-right">
+            <div id="empClockTime" class="text-2xl font-extrabold text-navy tabular-nums">--:--:--</div>
+            <div id="empClockDate" class="text-xs text-slate-500">--/--/----</div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200 flex flex-col items-center justify-center min-h-[360px] text-center">
+          <p class="text-sm font-semibold text-slate-500 mb-6 uppercase tracking-wider">Chấm công hôm nay</p>
+
+          <button id="btnEmpCheckIn" type="button"
+            class="w-56 h-56 sm:w-64 sm:h-64 rounded-full bg-gradient-to-br from-navy via-navyLight to-brandRed text-white font-extrabold text-2xl sm:text-3xl shadow-2xl flex flex-col items-center justify-center gap-2 transition active:scale-95 checkin-pulse">
+            <svg class="w-12 h-12" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+            <span id="btnEmpCheckInText">CHẤM CÔNG</span>
+          </button>
+
+          <p id="empCheckInStatusNote" class="mt-7 text-sm font-medium text-slate-600 max-w-xs">
+            Mỗi nhân viên chỉ được chấm công 1 lần mỗi ngày. Không thể tự sửa hoặc xóa.
+          </p>
+        </div>
+      </section>
+
+      <!-- Tab NV 2: Ứng tiền -->
+      <section id="empTab-advances" class="emp-tab-panel hidden space-y-4">
+        <div class="bg-navy text-white rounded-2xl p-4 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-300 uppercase font-semibold">Đã ứng được duyệt (tháng này)</p>
+            <p id="empAdvTotalMonth" class="text-2xl font-extrabold mt-0.5">0 ₫</p>
+          </div>
+          <div class="w-11 h-11 rounded-xl bg-brandRed/90 flex items-center justify-center">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 12v-2m9-4a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </div>
+        </div>
+
+        <form id="empAdvanceForm" class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <h3 class="font-bold text-navy text-base">Gửi yêu cầu ứng tiền</h3>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Số tiền (VNĐ)</label>
+            <input id="empAdvAmount" type="number" min="1000" step="1000" required placeholder="Ví dụ: 500000"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
+            <input id="empAdvNote" type="text" placeholder="Lý do ứng tiền (không bắt buộc)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-xl bg-brandRed hover:bg-brandRedDark text-white font-bold shadow active:scale-[0.99] transition">
+            Gửi yêu cầu ứng tiền
+          </button>
+        </form>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h3 class="font-bold text-navy text-base mb-3">Lịch sử ứng tiền của bạn</h3>
+          <div id="empAdvList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- Tab NV 3: Báo cáo -->
+      <section id="empTab-reports" class="emp-tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-end gap-3 justify-between">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Chọn tháng báo cáo</label>
+            <input id="empReportMonth" type="month" class="px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold text-navy" />
+          </div>
+          <button id="btnEmpExportBW" type="button"
+            class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navyLight text-white font-bold text-sm flex items-center gap-2 shadow active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Tải báo cáo (Ảnh đen trắng)
+          </button>
+        </div>
+
+        <!-- Vùng chụp ảnh báo cáo nhân viên -->
+        <div id="empReportCapture" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+          <div class="border-b-2 border-navy pb-3 text-center">
+            <h2 id="empRepBrand" class="text-xl font-extrabold uppercase text-navy">CƠ KHÍ PHẠM TÂN</h2>
+            <p id="empRepPhone" class="text-xs text-slate-600"></p>
+            <h3 class="text-base font-bold mt-2 uppercase">Bảng Chấm Công &amp; Lương Cá Nhân</h3>
+            <p id="empRepMeta" class="text-sm font-medium mt-1"></p>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+              <div class="text-xs font-semibold text-slate-600">Tổng công</div>
+              <div id="empRepTotalUnits" class="text-lg font-extrabold text-navy">0</div>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+              <div class="text-xs font-semibold text-slate-600">Lương tạm tính</div>
+              <div id="empRepGross" class="text-lg font-extrabold text-navy">0 ₫</div>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+              <div class="text-xs font-semibold text-slate-600">Đã ứng (Duyệt)</div>
+              <div id="empRepAdv" class="text-lg font-extrabold text-brandRed">0 ₫</div>
+            </div>
+            <div class="p-3 rounded-xl border border-slate-300 bg-slate-50">
+              <div class="text-xs font-semibold text-slate-600">Thực nhận</div>
+              <div id="empRepNet" class="text-lg font-extrabold text-navy">0 ₫</div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-3 py-2 text-left">Ngày</th>
+                  <th class="border border-slate-300 px-3 py-2 text-center">Giờ chấm</th>
+                  <th class="border border-slate-300 px-3 py-2 text-center">Số công</th>
+                  <th class="border border-slate-300 px-3 py-2 text-left">Ghi chú</th>
+                </tr>
+              </thead>
+              <tbody id="empRepTableBody"></tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-slate-500 text-right italic" id="empRepFooter"></p>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===================== GIAO DIỆN ADMIN (AD) ===================== -->
+  <div id="adminApp" class="hidden flex-1 flex flex-col max-w-5xl w-full mx-auto pb-44">
+    <div class="p-4 flex-1">
+      <!-- Màn hình chờ / Trang chủ Admin: 6 ô lưới 3 cột x 2 hàng -->
+      <section id="adminWelcome" class="space-y-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 text-center">
+          <h2 class="text-lg sm:text-xl font-extrabold text-navy">Bảng điều khiển Quản trị viên</h2>
+          <p class="text-xs sm:text-sm text-slate-600 mt-1">Chọn một mục bên dưới để bắt đầu làm việc.</p>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+          <button onclick="switchAdminTab('home')" class="p-3 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-navy text-center transition active:scale-[0.98] flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px]">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center mb-1.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+              </svg>
+            </div>
+            <div class="text-xs sm:text-base font-bold text-navy leading-tight">Trang chủ</div>
+            <div class="hidden sm:block text-xs text-slate-500 mt-1">Tổng quan AD</div>
+          </button>
+          <button onclick="switchAdminTab('employees')" class="p-3 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-navy text-center transition active:scale-[0.98] flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px]">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-brandRed/10 text-brandRed flex items-center justify-center mb-1.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="text-xs sm:text-base font-bold text-navy leading-tight">Quản lý NV</div>
+            <div class="hidden sm:block text-xs text-slate-500 mt-1">Thêm, sửa, xóa NV</div>
+          </button>
+          <button onclick="switchAdminTab('attendance')" class="p-3 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-navy text-center transition active:scale-[0.98] flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px]">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center mb-1.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="text-xs sm:text-base font-bold text-navy leading-tight">Chấm công</div>
+            <div class="hidden sm:block text-xs text-slate-500 mt-1">Lịch sử, chấm bù</div>
+          </button>
+          <button onclick="switchAdminTab('advances')" class="p-3 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-navy text-center transition active:scale-[0.98] flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px]">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-brandRed/10 text-brandRed flex items-center justify-center mb-1.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8V6m0 12v-2m9-4a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <div class="text-xs sm:text-base font-bold text-navy leading-tight">Ứng tiền</div>
+            <div class="hidden sm:block text-xs text-slate-500 mt-1">Duyệt, thêm mới</div>
+          </button>
+          <button onclick="switchAdminTab('reports')" class="p-3 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-navy text-center transition active:scale-[0.98] flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px]">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-navy/10 text-navy flex items-center justify-center mb-1.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div class="text-xs sm:text-base font-bold text-navy leading-tight">Báo cáo</div>
+            <div class="hidden sm:block text-xs text-slate-500 mt-1">Xuất ảnh đen trắng</div>
+          </button>
+          <button onclick="switchAdminTab('settings')" class="p-3 sm:p-5 bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-navy text-center transition active:scale-[0.98] flex flex-col items-center justify-center min-h-[104px] sm:min-h-[120px]">
+            <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-brandRed/10 text-brandRed flex items-center justify-center mb-1.5">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </div>
+            <div class="text-xs sm:text-base font-bold text-navy leading-tight">Cài đặt</div>
+            <div class="hidden sm:block text-xs text-slate-500 mt-1">Đơn vị, mật khẩu</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB AD 1: QUẢN LÝ NV -->
+      <section id="adminTab-employees" class="admin-tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <h2 id="empFormTitle" class="text-lg font-extrabold text-navy">Thêm nhân viên mới</h2>
+            <button id="btnCancelEmpEdit" type="button" class="hidden text-xs font-semibold text-brandRed hover:underline">Hủy sửa</button>
+          </div>
+          <form id="adminEmpForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <input id="adminEmpId" type="hidden" />
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Họ và tên *</label>
+              <input id="adminEmpName" type="text" required placeholder="Nguyễn Văn A"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Số điện thoại</label>
+              <input id="adminEmpPhone" type="tel" placeholder="09xxxxxxxx"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Lương ngày (VNĐ) <span class="text-slate-400 font-normal">(tùy chọn)</span></label>
+              <input id="adminEmpWage" type="number" min="0" step="1000" placeholder="Để trống nếu chưa có"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tài khoản đăng nhập *</label>
+              <input id="adminEmpUsername" type="text" required placeholder="nva"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Mật khẩu *</label>
+              <input id="adminEmpPassword" type="text" required placeholder="123456"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div id="initAdvanceWrap">
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tiền ứng ban đầu (VNĐ) <span class="text-slate-400 font-normal">(tùy chọn)</span></label>
+              <input id="adminEmpInitAdvance" type="number" min="0" step="1000" placeholder="Để trống nếu không có"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div class="sm:col-span-2 lg:col-span-3 flex justify-end pt-1">
+              <button type="submit" class="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-navy hover:bg-navyLight text-white font-bold text-sm shadow active:scale-[0.99] transition">
+                Lưu nhân viên
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-navy">Danh sách nhân viên (<span id="empCount">0</span>)</h3>
+          </div>
+          <div id="adminEmpList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB AD 2: CHẤM CÔNG -->
+      <section id="adminTab-attendance" class="admin-tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h2 id="attFormTitle" class="text-lg font-extrabold text-navy mb-3">Chấm bù / Thêm chấm công</h2>
+          <form id="adminAttForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <input id="adminAttId" type="hidden" />
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nhân viên *</label>
+              <select id="adminAttEmp" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày *</label>
+              <input id="adminAttDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Số công *</label>
+              <select id="adminAttUnits" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm bg-white">
+                <option value="0.5">0.5 công</option>
+                <option value="1" selected>1 công</option>
+                <option value="1.5">1.5 công</option>
+                <option value="2">2 công</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ghi chú</label>
+              <input id="adminAttNote" type="text" placeholder="Tăng ca, chấm bù..." class="w-full px-3 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none text-sm" />
+            </div>
+            <div class="flex items-end gap-2">
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-navy hover:bg-navyLight text-white font-bold text-sm shadow transition">
+                Lưu công
+              </button>
+              <button id="btnCancelAttEdit" type="button" class="hidden px-3 py-2.5 rounded-xl border border-brandRed text-brandRed font-semibold text-sm">
+                Hủy
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-end gap-3 justify-between">
+            <h3 class="font-bold text-navy">Lịch sử chấm công</h3>
+            <div class="flex flex-wrap gap-2">
+              <input id="filterAttMonth" type="month" class="px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              <select id="filterAttEmp" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="">Tất cả nhân viên</option>
+              </select>
+            </div>
+          </div>
+          <div id="adminAttList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB AD 3: ỨNG TIỀN -->
+      <section id="adminTab-advances" class="admin-tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
+          <h2 class="text-lg font-extrabold text-navy mb-3">Thêm khoản ứng tiền (Đã duyệt)</h2>
+          <form id="adminAdvForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nhân viên *</label>
+              <select id="adminAdvEmp" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Số tiền (VNĐ) *</label>
+              <input id="adminAdvAmount" type="number" min="1000" step="1000" required placeholder="500000" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ngày</label>
+              <input id="adminAdvDate" type="date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-brandRed hover:bg-brandRedDark text-white font-bold text-sm shadow transition">
+                Thêm khoản ứng
+              </button>
+            </div>
+            <div class="sm:col-span-2 lg:col-span-4">
+              <input id="adminAdvNote" type="text" placeholder="Ghi chú khoản ứng (không bắt buộc)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-bold text-navy">Danh sách ứng tiền</h3>
+            <select id="filterAdvStatus" class="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white">
+              <option value="">Tất cả trạng thái</option>
+              <option value="Chờ duyệt">Chờ duyệt</option>
+              <option value="Đã duyệt">Đã duyệt</option>
+              <option value="Từ chối">Từ chối</option>
+            </select>
+          </div>
+          <div id="adminAdvList" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- TAB AD 4: BÁO CÁO -->
+      <section id="adminTab-reports" class="admin-tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-end gap-3 justify-between">
+          <div class="flex flex-wrap gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tháng báo cáo</label>
+              <input id="adminReportMonth" type="month" class="px-3 py-2.5 rounded-xl border border-slate-300 font-semibold text-navy text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nhân viên</label>
+              <select id="adminReportEmp" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
+                <option value="">Tất cả nhân viên</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btnAdminExportBW" type="button"
+            class="px-4 py-2.5 rounded-xl bg-navy hover:bg-navyLight text-white font-bold text-sm flex items-center gap-2 shadow active:scale-95 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            Tải báo cáo (Ảnh đen trắng)
+          </button>
+        </div>
+
+        <!-- Vùng chụp ảnh báo cáo Admin -->
+        <div id="adminReportCapture" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+          <div class="border-b-2 border-navy pb-3 text-center">
+            <h2 id="adminRepBrand" class="text-xl font-extrabold uppercase text-navy">CƠ KHÍ PHẠM TÂN</h2>
+            <p id="adminRepPhone" class="text-xs text-slate-600"></p>
+            <h3 class="text-base font-bold mt-2 uppercase">Bảng Tổng Hợp Chấm Công &amp; Thanh Toán Lương</h3>
+            <p id="adminRepMeta" class="text-sm font-medium mt-1"></p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm border-collapse border border-slate-300">
+              <thead>
+                <tr class="bg-slate-100">
+                  <th class="border border-slate-300 px-3 py-2 text-left">Nhân viên</th>
+                  <th class="border border-slate-300 px-3 py-2 text-right">Lương ngày</th>
+                  <th class="border border-slate-300 px-3 py-2 text-center">Tổng công</th>
+                  <th class="border border-slate-300 px-3 py-2 text-right">Thành tiền</th>
+                  <th class="border border-slate-300 px-3 py-2 text-right">Đã ứng</th>
+                  <th class="border border-slate-300 px-3 py-2 text-right">Thực nhận</th>
+                </tr>
+              </thead>
+              <tbody id="adminRepTableBody"></tbody>
+              <tfoot id="adminRepTableFoot" class="font-bold bg-slate-50"></tfoot>
+            </table>
+          </div>
+          <div class="flex justify-between items-center text-xs text-slate-500 pt-2">
+            <span>Ký xác nhận nhân sự / quản lý</span>
+            <span id="adminRepFooter"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB AD 5: CÀI ĐẶT -->
+      <section id="adminTab-settings" class="admin-tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 max-w-xl">
+          <h2 class="text-lg font-extrabold text-navy mb-4">Cài đặt hệ thống</h2>
+          <form id="adminSettingsForm" class="space-y-4">
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Tên đơn vị / thương hiệu</label>
+              <input id="setCompanyName" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Số điện thoại liên hệ</label>
+              <input id="setCompanyPhone" type="tel" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none" />
+            </div>
+            <div class="pt-2 border-t border-slate-200">
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Tài khoản Admin</label>
+              <input id="setAdminUser" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none" />
+            </div>
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">Mật khẩu Admin</label>
+              <input id="setAdminPass" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-navy outline-none" />
+            </div>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-navy hover:bg-navyLight text-white font-bold shadow transition">
+                Lưu cài đặt
+              </button>
+              <button id="btnSettingsSync" type="button" class="px-5 py-2.5 rounded-xl border border-navy text-navy font-bold hover:bg-slate-50 transition">
+                Làm mới / Đồng bộ Firebase
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <!-- Thanh Tab chân trang Admin: nổi cao (bottom-10), 3 mục (Trang chủ nhích lên, Chấm công tròn nhấp nháy, Cài đặt) -->
+    <nav class="fixed bottom-10 left-3 right-3 z-30 max-w-md mx-auto bg-white border border-slate-200 rounded-2xl shadow-lg">
+      <div class="px-4 py-2 grid grid-cols-3 items-end gap-2">
+        <button data-admin-tab="home" type="button"
+          class="admin-tab-btn -translate-y-1 flex flex-col items-center justify-center gap-1 py-2 px-2 rounded-xl font-bold text-xs transition text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span>Trang chủ</span>
+        </button>
+
+        <div class="flex flex-col items-center -mt-7">
+          <button data-admin-tab="attendance" type="button" aria-label="Chấm công"
+            class="admin-tab-btn admin-fab-btn w-16 h-16 rounded-full bg-gradient-to-br from-navy via-navyLight to-brandRed text-white shadow-xl border-4 border-white flex items-center justify-center transition active:scale-95 checkin-pulse">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+          </button>
+          <span class="text-[11px] font-bold text-navy mt-1">Chấm công</span>
+        </div>
+
+        <button data-admin-tab="settings" type="button"
+          class="admin-tab-btn flex flex-col items-center justify-center gap-1 py-2 px-2 rounded-xl font-bold text-xs transition text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <span>Cài đặt</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ===================== TOAST & MODAL XÁC NHẬN ===================== -->
+  <div id="toastContainer" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-[92vw] max-w-sm pointer-events-none"></div>
+
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-lg font-extrabold text-navy">Xác nhận</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 font-semibold text-sm text-slate-700">Hủy</button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2 rounded-xl bg-brandRed text-white font-bold text-sm">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===================== CẤU HÌNH FIREBASE REST API =====================
+    const DB_URL = 'https://cokhiphamtanchamcong-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const SESSION_KEY = 'ckpt_session_v1';
+
+    const state = {
+      settings: {
+        companyName: 'Cơ Khí Phạm Tân',
+        companyPhone: '',
+        admin: { username: 'admin', password: '123456' }
+      },
+      employees: {},
+      attendance: {},
+      advances: {},
+      session: null,
+      activeAdminTab: null,
+      activeEmpTab: 'home'
+    };
+
+    // ===================== TIỆN ÍCH CHUNG =====================
+    const formatVND = (n) => `${Number(n || 0).toLocaleString('vi-VN')} ₫`;
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const getTodayStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    };
+    const getCurrentMonthStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    };
+    const getTimeStr = () => {
+      const d = new Date();
+      return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+    };
+    const formatDateVN = (iso) => {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    };
+
+    function showToast(msg, type = 'info') {
+      const wrap = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-brandRed text-white'
+               : type === 'success' ? 'bg-emerald-600 text-white'
+               : 'bg-navy text-white';
+      el.className = `${bg} px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-center pointer-events-auto transition`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 3000);
+    }
+
+    function askConfirm(title, message) {
+      return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        modal.classList.remove('hidden');
+
+        const cleanup = (val) => {
+          modal.classList.add('hidden');
+          okBtn.removeEventListener('click', onOk);
+          cancelBtn.removeEventListener('click', onCancel);
+          resolve(val);
+        };
+        const onOk = () => cleanup(true);
+        const onCancel = () => cleanup(false);
+
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+        okBtn.addEventListener('click', onOk);
+        cancelBtn.addEventListener('click', onCancel);
+      });
+    }
+
+    function setSyncStatus(ok, text) {
+      const dot = document.getElementById('syncDot');
+      const label = document.getElementById('syncStatusText');
+      const loginInfo = document.getElementById('loginSyncInfo');
+      if (dot) dot.className = `inline-block w-2 h-2 rounded-full ${ok ? 'bg-emerald-400' : 'bg-red-400'}`;
+      if (label) label.textContent = text;
+      if (loginInfo) loginInfo.textContent = text;
+    }
+
+    async function fbRequest(path, method = 'GET', body = null) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 12000);
+      const opts = {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal: ctrl.signal
+      };
+      if (body !== null) opts.body = JSON.stringify(body);
+      try {
+        const res = await fetch(`${DB_URL}/${path}.json`, opts);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally { clearTimeout(timer); }
+    }
+
+    async function syncAllData(showMsg = false) {
+      setSyncStatus(true, 'Đang đồng bộ...');
+      try {
+        const [settings, employees, attendance, advances] = await Promise.all([
+          fbRequest('settings'),
+          fbRequest('employees'),
+          fbRequest('attendance'),
+          fbRequest('advances')
+        ]);
+
+        state.settings = {
+          companyName: settings?.companyName || 'Cơ Khí Phạm Tân',
+          companyPhone: settings?.companyPhone || '',
+          admin: {
+            username: settings?.admin?.username || 'admin',
+            password: settings?.admin?.password || '123456'
+          }
+        };
+        state.employees = employees || {};
+        state.attendance = attendance || {};
+        state.advances = advances || {};
+
+        applyBranding();
+        setSyncStatus(true, 'Đã đồng bộ Firebase');
+        if (showMsg) showToast('Đã đồng bộ dữ liệu mới nhất.', 'success');
+
+        if (state.session?.role === 'admin') {
+          renderAdminAll();
+        } else if (state.session?.role === 'employee') {
+          const emp = state.employees[state.session.id];
+          if (!emp) {
+            showToast('Tài khoản của bạn đã bị xóa.', 'error');
+            logout();
+            return;
+          }
+          state.session.name = emp.name;
+          renderEmployeeAll();
+        }
+        return true;
+      } catch (err) {
+        console.error(err);
+        setSyncStatus(false, 'Lỗi kết nối Firebase');
+        if (showMsg) showToast('Không thể kết nối Firebase. Kiểm tra mạng hoặc Rules.', 'error');
+        return false;
+      }
+    }
+
+    function applyBranding() {
+      const name = state.settings.companyName || 'Cơ Khí Phạm Tân';
+      document.getElementById('headerBrandName').textContent = name;
+      document.getElementById('loginBrandName').textContent = name.toUpperCase();
+      document.getElementById('empRepBrand').textContent = name.toUpperCase();
+      document.getElementById('adminRepBrand').textContent = name.toUpperCase();
+      const phoneText = state.settings.companyPhone ? `SĐT: ${state.settings.companyPhone}` : '';
+      document.getElementById('empRepPhone').textContent = phoneText;
+      document.getElementById('adminRepPhone').textContent = phoneText;
+    }
+
+    // ===================== ĐĂNG NHẬP / ĐĂNG XUẤT =====================
+    function saveSession(sess) {
+      state.session = sess;
+      if (sess) localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      else localStorage.removeItem(SESSION_KEY);
+    }
+
+    function loadSession() {
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function logout() {
+      saveSession(null);
+      document.getElementById('appHeader').classList.add('hidden');
+      document.getElementById('adminApp').classList.add('hidden');
+      document.getElementById('employeeApp').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('loginPassword').value = '';
+    }
+
+    function enterApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appHeader').classList.remove('hidden');
+      document.getElementById('headerUserName').textContent = state.session.name;
+      document.getElementById('headerUserRole').textContent =
+        state.session.role === 'admin' ? 'Quản trị viên (AD)' : 'Nhân viên (NV)';
+
+      if (state.session.role === 'admin') {
+        document.getElementById('employeeApp').classList.add('hidden');
+        document.getElementById('adminApp').classList.remove('hidden');
+        renderAdminAll();
+      } else {
+        document.getElementById('adminApp').classList.add('hidden');
+        document.getElementById('employeeApp').classList.remove('hidden');
+        switchEmpTab('home');
+        renderEmployeeAll();
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const user = document.getElementById('loginUsername').value.trim();
+      const pass = document.getElementById('loginPassword').value.trim();
+      const btn = document.getElementById('btnLoginSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Đang kiểm tra...';
+
+      const synced = await syncAllData(false);
+      if (!synced) {
+        showToast('Chưa kết nối được Firebase nên chưa đăng nhập. Kiểm tra mạng rồi thử lại.', 'error');
+        btn.disabled = false; btn.textContent = 'Đăng nhập'; return;
+      }
+
+      if (user.toLowerCase() === String(state.settings.admin.username).toLowerCase() && pass === state.settings.admin.password) {
+        saveSession({ role: 'admin', username: user, name: 'Quản trị viên' });
+        showToast('Đăng nhập Admin thành công!', 'success');
+        enterApp();
+      } else {
+        const found = Object.entries(state.employees).find(
+          ([, emp]) => String(emp.username||'').toLowerCase() === user.toLowerCase() && emp.password === pass
+        );
+        if (found) {
+          const [id, emp] = found;
+          saveSession({ role: 'employee', id, username: emp.username, name: emp.name });
+          showToast(`Xin chào ${emp.name}!`, 'success');
+          enterApp();
+        } else {
+          showToast('Sai tài khoản hoặc mật khẩu!', 'error');
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Đăng nhập';
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', logout);
+    document.getElementById('btnRefreshAll').addEventListener('click', () => syncAllData(true));
+
+    // ===================== GIAO DIỆN NHÂN VIÊN =====================
+    function switchEmpTab(tabName) {
+      state.activeEmpTab = tabName;
+      document.querySelectorAll('.emp-tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`empTab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.emp-tab-btn').forEach((b) => {
+        const active = b.dataset.empTab === tabName;
+        b.className = `emp-tab-btn py-2.5 px-2 rounded-xl font-bold text-xs sm:text-sm border transition text-center ${
+          active ? 'bg-navy text-white border-navy shadow-sm' : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-navy'
+        }`;
+      });
+    }
+
+    document.querySelectorAll('.emp-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchEmpTab(btn.dataset.empTab));
+    });
+
+    function updateEmpClock() {
+      const now = new Date();
+      const t = document.getElementById('empClockTime');
+      const d = document.getElementById('empClockDate');
+      if (t) t.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      if (d) d.textContent = `${pad2(now.getDate())}/${pad2(now.getMonth() + 1)}/${now.getFullYear()}`;
+    }
+
+    function getEmpTodayAttendance(empId) {
+      const today = getTodayStr();
+      return Object.entries(state.attendance).find(
+        ([, a]) => a.empId === empId && a.date === today
+      );
+    }
+
+    function renderEmployeeAll() {
+      const empId = state.session?.id;
+      const emp = state.employees[empId];
+      if (!emp) return;
+
+      document.getElementById('empHomeName').textContent = emp.name;
+      document.getElementById('empHomePhone').textContent = emp.phone || 'Chưa cập nhật SĐT';
+
+      const btn = document.getElementById('btnEmpCheckIn');
+      const btnText = document.getElementById('btnEmpCheckInText');
+      const note = document.getElementById('empCheckInStatusNote');
+      const todayAtt = getEmpTodayAttendance(empId);
+
+      if (todayAtt) {
+        const rec = todayAtt[1];
+        btn.disabled = true;
+        btn.classList.remove('checkin-pulse', 'from-navy', 'via-navyLight', 'to-brandRed');
+        btn.classList.add('bg-emerald-600', 'cursor-not-allowed', 'opacity-90');
+        btnText.textContent = 'ĐÃ CHẤM CÔNG HÔM NAY';
+        btnText.className = 'text-lg sm:text-xl px-4 leading-snug';
+        note.textContent = `Bạn đã chấm ${rec.units} công lúc ${rec.time || '--:--'} ngày ${formatDateVN(rec.date)}.`;
+      } else {
+        btn.disabled = false;
+        btn.classList.add('checkin-pulse', 'from-navy', 'via-navyLight', 'to-brandRed');
+        btn.classList.remove('bg-emerald-600', 'cursor-not-allowed', 'opacity-90');
+        btnText.textContent = 'CHẤM CÔNG';
+        btnText.className = '';
+        note.textContent = 'Mỗi nhân viên chỉ được chấm công 1 lần mỗi ngày. Không thể tự sửa hoặc xóa.';
+      }
+
+      renderEmpAdvances();
+      renderEmpReport();
+    }
+
+    document.getElementById('btnEmpCheckIn').addEventListener('click', async () => {
+      const empId = state.session.id;
+      const emp = state.employees[empId];
+      if (!emp) return;
+      if (getEmpTodayAttendance(empId)) {
+        showToast('Hôm nay bạn đã chấm công rồi!', 'error');
+        return;
+      }
+
+      const today = getTodayStr();
+      const rec = {
+        empId,
+        empName: emp.name,
+        date: today,
+        time: getTimeStr(),
+        units: 1,
+        note: 'NV tự chấm công',
+        createdBy: 'employee'
+      };
+      try {
+        const key = `${today}_${empId}`;
+        await fbRequest(`attendance/${key}`, 'PUT', rec);
+        state.attendance[key] = rec;
+        showToast('Chấm công thành công! (1 công)', 'success');
+        renderEmployeeAll();
+      } catch (err) {
+        showToast('Lỗi lưu chấm công lên Firebase.', 'error');
+      }
+    });
+
+    function renderEmpAdvances() {
+      const empId = state.session.id;
+      const curMonth = getCurrentMonthStr();
+      const items = Object.entries(state.advances)
+        .filter(([, a]) => a.empId === empId)
+        .sort((a, b) => (b[1].date || '').localeCompare(a[1].date || ''));
+
+      const approvedMonth = items
+        .filter(([, a]) => (a.date || '').startsWith(curMonth) && a.status === 'Đã duyệt')
+        .reduce((sum, [, a]) => sum + Number(a.amount || 0), 0);
+
+      document.getElementById('empAdvTotalMonth').textContent = formatVND(approvedMonth);
+      const listEl = document.getElementById('empAdvList');
+      if (!items.length) {
+        listEl.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Chưa có lịch sử ứng tiền.</p>';
+        return;
+      }
+
+      listEl.innerHTML = items.map(([, a]) => {
+        const badge = a.status === 'Đã duyệt'
+          ? 'bg-emerald-100 text-emerald-700'
+          : a.status === 'Từ chối'
+          ? 'bg-red-100 text-brandRed'
+          : 'bg-amber-100 text-amber-800';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-navy">${formatVND(a.amount)}</div>
+              <div class="text-xs text-slate-500">${formatDateVN(a.date)} ${a.note ? '• ' + a.note : ''}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badge}">${a.status}</span>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('empAdvanceForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const empId = state.session.id;
+      const emp = state.employees[empId];
+      const amount = Number(document.getElementById('empAdvAmount').value);
+      const note = document.getElementById('empAdvNote').value.trim();
+      if (!amount || amount < 1000) return;
+
+      const payload = {
+        empId,
+        empName: emp.name,
+        amount,
+        date: getTodayStr(),
+        note,
+        status: 'Chờ duyệt'
+      };
+      try {
+        const res = await fbRequest('advances', 'POST', payload);
+        state.advances[res.name] = payload;
+        document.getElementById('empAdvanceForm').reset();
+        showToast('Đã gửi yêu cầu ứng tiền!', 'success');
+        renderEmpAdvances();
+      } catch {
+        showToast('Không thể gửi yêu cầu ứng tiền.', 'error');
+      }
+    });
+
+    function renderEmpReport() {
+      const empId = state.session.id;
+      const emp = state.employees[empId];
+      const month = document.getElementById('empReportMonth').value || getCurrentMonthStr();
+      const [y, m] = month.split('-');
+
+      const attList = Object.values(state.attendance)
+        .filter((a) => a.empId === empId && (a.date || '').startsWith(month))
+        .sort((a, b) => a.date.localeCompare(b.date));
+
+      const advSum = Object.values(state.advances)
+        .filter((a) => a.empId === empId && (a.date || '').startsWith(month) && a.status === 'Đã duyệt')
+        .reduce((s, a) => s + Number(a.amount || 0), 0);
+
+      const totalUnits = attList.reduce((s, a) => s + Number(a.units || 0), 0);
+      const gross = totalUnits * Number(emp.wage || 0);
+      const net = gross - advSum;
+
+      document.getElementById('empRepMeta').textContent = `Nhân viên: ${emp.name} | Tháng ${m}/${y} | Lương ngày: ${formatVND(emp.wage)}`;
+      document.getElementById('empRepTotalUnits').textContent = totalUnits;
+      document.getElementById('empRepGross').textContent = formatVND(gross);
+      document.getElementById('empRepAdv').textContent = formatVND(advSum);
+      document.getElementById('empRepNet').textContent = formatVND(net);
+      document.getElementById('empRepFooter').textContent = `Xuất lúc ${getTimeStr()} ngày ${formatDateVN(getTodayStr())}`;
+
+      const tbody = document.getElementById('empRepTableBody');
+      if (!attList.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="border border-slate-300 px-3 py-4 text-center text-slate-500">Không có dữ liệu chấm công tháng này.</td></tr>';
+      } else {
+        tbody.innerHTML = attList.map((a) => `
+          <tr>
+            <td class="border border-slate-300 px-3 py-2">${formatDateVN(a.date)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center">${a.time || '--'}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold">${a.units}</td>
+            <td class="border border-slate-300 px-3 py-2">${a.note || ''}</td>
+          </tr>`).join('');
+      }
+    }
+
+    document.getElementById('empReportMonth').addEventListener('change', renderEmpReport);
+
+    // ===================== XUẤT ẢNH ĐEN TRẮNG (HTML2CANVAS) =====================
+    async function exportBlackWhitePNG(elementId, filename) {
+      const target = document.getElementById(elementId);
+      if (!target) return;
+      target.classList.add('bw-report');
+      try {
+        const targetW = Math.max(target.scrollWidth, target.offsetWidth, 320);
+        const canvas = await html2canvas(target, {
+          backgroundColor: '#ffffff',
+          scale: Math.min(2, 780 / targetW),
+          useCORS: true,
+          logging: false
+        });
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast('Đã tải ảnh báo cáo đen trắng!', 'success');
+      } catch (err) {
+        console.error(err);
+        showToast('Lỗi khi xuất ảnh báo cáo.', 'error');
+      } finally {
+        target.classList.remove('bw-report');
+      }
+    }
+
+    document.getElementById('btnEmpExportBW').addEventListener('click', () => {
+      const m = document.getElementById('empReportMonth').value || getCurrentMonthStr();
+      exportBlackWhitePNG('empReportCapture', `bao-cao-${state.session.username}-${m}.png`);
+    });
+
+    // ===================== GIAO DIỆN ADMIN =====================
+    function switchAdminTab(tabName) {
+      state.activeAdminTab = tabName;
+      document.querySelectorAll('.admin-tab-panel').forEach((p) => p.classList.add('hidden'));
+      if (tabName === 'home') {
+        document.getElementById('adminWelcome').classList.remove('hidden');
+      } else {
+        document.getElementById('adminWelcome').classList.add('hidden');
+        document.getElementById(`adminTab-${tabName}`).classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.admin-tab-btn').forEach((b) => {
+        const active = b.dataset.adminTab === tabName;
+        if (b.classList.contains('admin-fab-btn')) {
+          b.classList.toggle('ring-4', active);
+          b.classList.toggle('ring-navy/30', active);
+          return;
+        }
+        const offsetClass = b.dataset.adminTab === 'home' ? '-translate-y-1' : '';
+        b.className = `admin-tab-btn ${offsetClass} flex flex-col items-center justify-center gap-1 py-2 px-2 rounded-xl font-bold text-xs transition ${
+          active ? 'bg-navy text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+        }`;
+      });
+    }
+    window.switchAdminTab = switchAdminTab;
+
+    document.querySelectorAll('.admin-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchAdminTab(btn.dataset.adminTab));
+    });
+
+    function populateEmployeeSelects() {
+      const emps = Object.entries(state.employees).sort((a, b) => a[1].name.localeCompare(b[1].name));
+      const optsRequired = emps.map(([id, e]) => `<option value="${id}">${e.name} (${e.username})</option>`).join('');
+      const optsAll = `<option value="">Tất cả nhân viên</option>${optsRequired}`;
+
+      document.getElementById('adminAttEmp').innerHTML = optsRequired || '<option value="">Chưa có nhân viên</option>';
+      document.getElementById('adminAdvEmp').innerHTML = optsRequired || '<option value="">Chưa có nhân viên</option>';
+      document.getElementById('filterAttEmp').innerHTML = optsAll;
+      document.getElementById('adminReportEmp').innerHTML = optsAll;
+    }
+
+    function renderAdminAll() {
+      if (!state.activeAdminTab) {
+        switchAdminTab('home');
+      }
+      populateEmployeeSelects();
+      renderAdminEmployees();
+      renderAdminAttendance();
+      renderAdminAdvances();
+      renderAdminReport();
+      fillSettingsForm();
+    }
+
+    // --- 1. QUẢN LÝ NV ---
+    function renderAdminEmployees() {
+      const entries = Object.entries(state.employees);
+      document.getElementById('empCount').textContent = entries.length;
+      const list = document.getElementById('adminEmpList');
+      if (!entries.length) {
+        list.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Chưa có nhân viên nào. Hãy thêm ở form trên.</p>';
+        return;
+      }
+      list.innerHTML = entries.map(([id, e]) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="font-bold text-navy text-base">${e.name}</div>
+            <div class="text-xs text-slate-600 mt-0.5">
+              TK: <span class="font-semibold">${e.username}</span> | MK: <span class="font-semibold">${e.password}</span>
+              ${e.phone ? ` | SĐT: ${e.phone}` : ''}
+            </div>
+            <div class="text-xs font-semibold text-brandRed mt-0.5">Lương ngày: ${formatVND(e.wage)}</div>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="editEmployee('${id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy font-semibold text-xs">Sửa</button>
+            <button onclick="deleteEmployee('${id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed font-semibold text-xs">Xóa</button>
+          </div>
+        </div>`).join('');
+    }
+
+    window.editEmployee = (id) => {
+      const e = state.employees[id];
+      if (!e) return;
+      document.getElementById('adminEmpId').value = id;
+      document.getElementById('adminEmpName').value = e.name;
+      document.getElementById('adminEmpPhone').value = e.phone || '';
+      document.getElementById('adminEmpWage').value = e.wage || '';
+      document.getElementById('adminEmpUsername').value = e.username;
+      document.getElementById('adminEmpPassword').value = e.password;
+      document.getElementById('adminEmpInitAdvance').value = '';
+      document.getElementById('initAdvanceWrap').classList.add('hidden');
+      document.getElementById('empFormTitle').textContent = 'Cập nhật thông tin nhân viên';
+      document.getElementById('btnCancelEmpEdit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function resetEmpForm() {
+      document.getElementById('adminEmpForm').reset();
+      document.getElementById('adminEmpId').value = '';
+      document.getElementById('initAdvanceWrap').classList.remove('hidden');
+      document.getElementById('empFormTitle').textContent = 'Thêm nhân viên mới';
+      document.getElementById('btnCancelEmpEdit').classList.add('hidden');
+    }
+    document.getElementById('btnCancelEmpEdit').addEventListener('click', resetEmpForm);
+
+    document.getElementById('adminEmpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('adminEmpId').value;
+      const wageRaw = document.getElementById('adminEmpWage').value.trim();
+      const initAdvRaw = document.getElementById('adminEmpInitAdvance').value.trim();
+      const initAdvAmount = initAdvRaw ? Number(initAdvRaw) : 0;
+
+      const payload = {
+        name: document.getElementById('adminEmpName').value.trim(),
+        phone: document.getElementById('adminEmpPhone').value.trim(),
+        wage: wageRaw ? Number(wageRaw) : 0,
+        username: document.getElementById('adminEmpUsername').value.trim(),
+        password: document.getElementById('adminEmpPassword').value.trim()
+      };
+
+      const dup = Object.entries(state.employees).find(
+        ([k, emp]) => emp.username === payload.username && k !== id
+      );
+      if (dup || payload.username === state.settings.admin.username) {
+        showToast('Tài khoản đăng nhập này đã tồn tại!', 'error');
+        return;
+      }
+
+      try {
+        if (id) {
+          await fbRequest(`employees/${id}`, 'PUT', payload);
+          state.employees[id] = payload;
+          showToast('Đã cập nhật nhân viên!', 'success');
+        } else {
+          const res = await fbRequest('employees', 'POST', payload);
+          const newEmpId = res.name;
+          state.employees[newEmpId] = payload;
+
+          // Nếu có nhập tiền ứng ban đầu > 0 thì tự ghi nhận vào /advances
+          if (initAdvAmount > 0) {
+            const advPayload = {
+              empId: newEmpId,
+              empName: payload.name,
+              amount: initAdvAmount,
+              date: getTodayStr(),
+              note: 'Tiền ứng ban đầu khi thêm nhân viên',
+              status: 'Đã duyệt'
+            };
+            const advRes = await fbRequest('advances', 'POST', advPayload);
+            state.advances[advRes.name] = advPayload;
+          }
+
+          showToast(
+            initAdvAmount > 0
+              ? 'Đã thêm nhân viên và ghi nhận tiền ứng ban đầu!'
+              : 'Đã thêm nhân viên mới!',
+            'success'
+          );
+        }
+        resetEmpForm();
+        renderAdminAll();
+      } catch {
+        showToast('Lỗi lưu nhân viên lên Firebase.', 'error');
+      }
+    });
+
+    window.deleteEmployee = async (id) => {
+      const e = state.employees[id];
+      if (!e) return;
+      const ok = await askConfirm('Xóa nhân viên', `Bạn chắc chắn muốn xóa nhân viên "${e.name}"?`);
+      if (!ok) return;
+      try {
+        await fbRequest(`employees/${id}`, 'DELETE');
+        delete state.employees[id];
+        showToast('Đã xóa nhân viên.', 'success');
+        renderAdminAll();
+      } catch {
+        showToast('Lỗi xóa nhân viên.', 'error');
+      }
+    };
+
+    // --- 2. CHẤM CÔNG ---
+    function renderAdminAttendance() {
+      const month = document.getElementById('filterAttMonth').value;
+      const empId = document.getElementById('filterAttEmp').value;
+
+      const items = Object.entries(state.attendance)
+        .filter(([, a]) => (!month || (a.date || '').startsWith(month)) && (!empId || a.empId === empId))
+        .sort((a, b) => (b[1].date || '').localeCompare(a[1].date || ''));
+
+      const list = document.getElementById('adminAttList');
+      if (!items.length) {
+        list.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Không có bản ghi chấm công.</p>';
+        return;
+      }
+      list.innerHTML = items.map(([id, a]) => {
+        const empName = state.employees[a.empId]?.name || a.empName || 'Đã xóa';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div class="font-bold text-navy">${empName} <span class="text-xs font-semibold text-brandRed ml-1">${a.units} công</span></div>
+              <div class="text-xs text-slate-500">${formatDateVN(a.date)} • ${a.time || '--:--'} ${a.note ? '• ' + a.note : ''}</div>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="editAttendance('${id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-navy font-semibold text-xs">Sửa</button>
+              <button onclick="deleteAttendance('${id}')" class="px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-brandRed font-semibold text-xs">Xóa</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('filterAttMonth').addEventListener('change', renderAdminAttendance);
+    document.getElementById('filterAttEmp').addEventListener('change', renderAdminAttendance);
+
+    window.editAttendance = (id) => {
+      const a = state.attendance[id];
+      if (!a) return;
+      document.getElementById('adminAttId').value = id;
+      document.getElementById('adminAttEmp').value = a.empId;
+      document.getElementById('adminAttDate').value = a.date;
+      document.getElementById('adminAttUnits').value = String(a.units);
+      document.getElementById('adminAttNote').value = a.note || '';
+      document.getElementById('attFormTitle').textContent = 'Sửa bản ghi chấm công';
+      document.getElementById('btnCancelAttEdit').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function resetAttForm() {
+      document.getElementById('adminAttId').value = '';
+      document.getElementById('adminAttDate').value = getTodayStr();
+      document.getElementById('adminAttUnits').value = '1';
+      document.getElementById('adminAttNote').value = '';
+      document.getElementById('attFormTitle').textContent = 'Chấm bù / Thêm chấm công';
+      document.getElementById('btnCancelAttEdit').classList.add('hidden');
+    }
+    document.getElementById('btnCancelAttEdit').addEventListener('click', resetAttForm);
+
+    document.getElementById('adminAttForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const editId = document.getElementById('adminAttId').value;
+      const empId = document.getElementById('adminAttEmp').value;
+      const date = document.getElementById('adminAttDate').value;
+      const units = Number(document.getElementById('adminAttUnits').value);
+      const note = document.getElementById('adminAttNote').value.trim();
+      const emp = state.employees[empId];
+      if (!emp) { showToast('Vui lòng chọn nhân viên.', 'error'); return; }
+
+      const key = editId || `${date}_${empId}`;
+      const payload = {
+        empId,
+        empName: emp.name,
+        date,
+        time: editId ? (state.attendance[editId]?.time || getTimeStr()) : getTimeStr(),
+        units,
+        note: note || 'Admin chấm công',
+        createdBy: 'admin'
+      };
+
+      try {
+        await fbRequest(`attendance/${key}`, 'PUT', payload);
+        state.attendance[key] = payload;
+        resetAttForm();
+        showToast('Đã lưu bản ghi chấm công!', 'success');
+        renderAdminAttendance();
+        renderAdminReport();
+      } catch {
+        showToast('Lỗi lưu chấm công.', 'error');
+      }
+    });
+
+    window.deleteAttendance = async (id) => {
+      const ok = await askConfirm('Xóa chấm công', 'Bạn chắc chắn muốn xóa bản ghi chấm công này?');
+      if (!ok) return;
+      try {
+        await fbRequest(`attendance/${id}`, 'DELETE');
+        delete state.attendance[id];
+        showToast('Đã xóa bản ghi.', 'success');
+        renderAdminAttendance();
+        renderAdminReport();
+      } catch {
+        showToast('Lỗi xóa bản ghi.', 'error');
+      }
+    };
+
+    // --- 3. ỨNG TIỀN ---
+    function renderAdminAdvances() {
+      const statusFilter = document.getElementById('filterAdvStatus').value;
+      const items = Object.entries(state.advances)
+        .filter(([, a]) => !statusFilter || a.status === statusFilter)
+        .sort((a, b) => (b[1].date || '').localeCompare(a[1].date || ''));
+
+      const list = document.getElementById('adminAdvList');
+      if (!items.length) {
+        list.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">Chưa có khoản ứng tiền nào.</p>';
+        return;
+      }
+
+      list.innerHTML = items.map(([id, a]) => {
+        const empName = state.employees[a.empId]?.name || a.empName || 'Đã xóa';
+        const badge = a.status === 'Đã duyệt'
+          ? 'bg-emerald-100 text-emerald-700'
+          : a.status === 'Từ chối'
+          ? 'bg-red-100 text-brandRed'
+          : 'bg-amber-100 text-amber-800';
+        return `
+          <div class="p-3 rounded-xl border border-slate-200 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="font-bold text-navy">${empName} - <span class="text-brandRed">${formatVND(a.amount)}</span></div>
+              <div class="text-xs text-slate-500">${formatDateVN(a.date)} ${a.note ? '• ' + a.note : ''}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badge}">${a.status}</span>
+              ${a.status === 'Chờ duyệt' ? `
+                <button onclick="setAdvanceStatus('${id}', 'Đã duyệt')" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">Duyệt</button>
+                <button onclick="setAdvanceStatus('${id}', 'Từ chối')" class="px-2.5 py-1 rounded-lg bg-slate-200 text-slate-700 text-xs font-bold">Từ chối</button>
+              ` : ''}
+              <button onclick="deleteAdvance('${id}')" class="px-2.5 py-1 rounded-lg bg-red-50 text-brandRed text-xs font-bold">Xóa</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('filterAdvStatus').addEventListener('change', renderAdminAdvances);
+
+    document.getElementById('adminAdvForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const empId = document.getElementById('adminAdvEmp').value;
+      const emp = state.employees[empId];
+      const amount = Number(document.getElementById('adminAdvAmount').value);
+      const date = document.getElementById('adminAdvDate').value || getTodayStr();
+      const note = document.getElementById('adminAdvNote').value.trim();
+      if (!emp || !amount) return;
+
+      const payload = { empId, empName: emp.name, amount, date, note, status: 'Đã duyệt' };
+      try {
+        const res = await fbRequest('advances', 'POST', payload);
+        state.advances[res.name] = payload;
+        document.getElementById('adminAdvAmount').value = '';
+        document.getElementById('adminAdvNote').value = '';
+        showToast('Đã thêm khoản ứng tiền!', 'success');
+        renderAdminAdvances();
+        renderAdminReport();
+      } catch {
+        showToast('Lỗi thêm khoản ứng.', 'error');
+      }
+    });
+
+    window.setAdvanceStatus = async (id, status) => {
+      try {
+        await fbRequest(`advances/${id}`, 'PATCH', { status });
+        state.advances[id].status = status;
+        showToast(`Đã chuyển sang "${status}".`, 'success');
+        renderAdminAdvances();
+        renderAdminReport();
+      } catch {
+        showToast('Lỗi cập nhật trạng thái.', 'error');
+      }
+    };
+
+    window.deleteAdvance = async (id) => {
+      const ok = await askConfirm('Xóa khoản ứng', 'Bạn chắc chắn muốn xóa khoản ứng tiền này?');
+      if (!ok) return;
+      try {
+        await fbRequest(`advances/${id}`, 'DELETE');
+        delete state.advances[id];
+        showToast('Đã xóa khoản ứng.', 'success');
+        renderAdminAdvances();
+        renderAdminReport();
+      } catch {
+        showToast('Lỗi xóa khoản ứng.', 'error');
+      }
+    };
+
+    // --- 4. BÁO CÁO ADMIN ---
+    function renderAdminReport() {
+      const month = document.getElementById('adminReportMonth').value || getCurrentMonthStr();
+      const filterEmpId = document.getElementById('adminReportEmp').value;
+      const [y, m] = month.split('-');
+
+      document.getElementById('adminRepMeta').textContent = `Tháng ${m}/${y} ${filterEmpId && state.employees[filterEmpId] ? '• ' + state.employees[filterEmpId].name : '• Toàn bộ nhân viên'}`;
+      document.getElementById('adminRepFooter').textContent = `Xuất ngày ${formatDateVN(getTodayStr())} ${getTimeStr()}`;
+
+      const targetEmps = Object.entries(state.employees)
+        .filter(([id]) => !filterEmpId || id === filterEmpId);
+
+      let sumUnits = 0, sumGross = 0, sumAdv = 0, sumNet = 0;
+
+      const rows = targetEmps.map(([id, emp]) => {
+        const units = Object.values(state.attendance)
+          .filter((a) => a.empId === id && (a.date || '').startsWith(month))
+          .reduce((s, a) => s + Number(a.units || 0), 0);
+
+        const adv = Object.values(state.advances)
+          .filter((a) => a.empId === id && (a.date || '').startsWith(month) && a.status === 'Đã duyệt')
+          .reduce((s, a) => s + Number(a.amount || 0), 0);
+
+        const gross = units * Number(emp.wage || 0);
+        const net = gross - adv;
+
+        sumUnits += units;
+        sumGross += gross;
+        sumAdv += adv;
+        sumNet += net;
+
+        return `
+          <tr>
+            <td class="border border-slate-300 px-3 py-2 font-semibold">${emp.name}</td>
+            <td class="border border-slate-300 px-3 py-2 text-right">${formatVND(emp.wage)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-center font-bold">${units}</td>
+            <td class="border border-slate-300 px-3 py-2 text-right">${formatVND(gross)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-right">${formatVND(adv)}</td>
+            <td class="border border-slate-300 px-3 py-2 text-right font-extrabold">${formatVND(net)}</td>
+          </tr>`;
+      });
+
+      const tbody = document.getElementById('adminRepTableBody');
+      tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" class="border border-slate-300 px-3 py-4 text-center text-slate-500">Không có dữ liệu.</td></tr>';
+
+      document.getElementById('adminRepTableFoot').innerHTML = `
+        <tr>
+          <td colspan="2" class="border border-slate-300 px-3 py-2 text-right">TỔNG CỘNG:</td>
+          <td class="border border-slate-300 px-3 py-2 text-center">${sumUnits}</td>
+          <td class="border border-slate-300 px-3 py-2 text-right">${formatVND(sumGross)}</td>
+          <td class="border border-slate-300 px-3 py-2 text-right">${formatVND(sumAdv)}</td>
+          <td class="border border-slate-300 px-3 py-2 text-right">${formatVND(sumNet)}</td>
+        </tr>`;
+    }
+
+    document.getElementById('adminReportMonth').addEventListener('change', renderAdminReport);
+    document.getElementById('adminReportEmp').addEventListener('change', renderAdminReport);
+    document.getElementById('btnAdminExportBW').addEventListener('click', () => {
+      const m = document.getElementById('adminReportMonth').value || getCurrentMonthStr();
+      exportBlackWhitePNG('adminReportCapture', `bang-luong-tong-hop-${m}.png`);
+    });
+
+    // --- 5. CÀI ĐẶT ---
+    function fillSettingsForm() {
+      document.getElementById('setCompanyName').value = state.settings.companyName || '';
+      document.getElementById('setCompanyPhone').value = state.settings.companyPhone || '';
+      document.getElementById('setAdminUser').value = state.settings.admin.username || 'admin';
+      document.getElementById('setAdminPass').value = state.settings.admin.password || '123456';
+    }
+
+    document.getElementById('adminSettingsForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        companyName: document.getElementById('setCompanyName').value.trim() || 'Cơ Khí Phạm Tân',
+        companyPhone: document.getElementById('setCompanyPhone').value.trim(),
+        admin: {
+          username: document.getElementById('setAdminUser').value.trim() || 'admin',
+          password: document.getElementById('setAdminPass').value.trim() || '123456'
+        }
+      };
+      try {
+        await fbRequest('settings', 'PUT', payload);
+        state.settings = payload;
+        applyBranding();
+        renderAdminReport();
+        showToast('Đã lưu cài đặt lên Firebase!', 'success');
+      } catch {
+        showToast('Lỗi lưu cài đặt.', 'error');
+      }
+    });
+
+    document.getElementById('btnSettingsSync').addEventListener('click', () => syncAllData(true));
+
+    // Tính năng mới: tự đồng bộ khi quay lại app / có mạng lại (không đồng bộ khi đang ẩn)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && state.session) syncAllData(false);
+    });
+    window.addEventListener('online', () => { if (state.session) syncAllData(false); });
+
+    // ===================== KHỞI TẠO ỨNG DỤNG =====================
+    (async function init() {
+      const curMonth = getCurrentMonthStr();
+      const today = getTodayStr();
+      document.getElementById('empReportMonth').value = curMonth;
+      document.getElementById('adminReportMonth').value = curMonth;
+      document.getElementById('filterAttMonth').value = curMonth;
+      document.getElementById('adminAttDate').value = today;
+      document.getElementById('adminAdvDate').value = today;
+
+      updateEmpClock();
+      setInterval(updateEmpClock, 1000);
+
+      const saved = loadSession();
+      if (saved) {
+        state.session = saved;
+        enterApp();
+      }
+      const synced = await syncAllData(false);
+      if (!synced) {
+        showToast('Chưa kết nối được Firebase nên chưa đăng nhập. Kiểm tra mạng rồi thử lại.', 'error');
+        btn.disabled = false; btn.textContent = 'Đăng nhập'; return;
+      }
+    })();
+  </script>
+</body>
+</html>
