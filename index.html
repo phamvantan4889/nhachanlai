@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Nhắc Hạn Trả Sau MB Bank</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
       --navy: #0f172a;
@@ -56,13 +59,15 @@
       overflow-x: hidden;
       background: var(--bg);
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-family: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
       -webkit-text-size-adjust: 100%;
     }
 
     body {
       padding: 12px 12px 116px;
     }
+
+    button, input, textarea, select { font-family: inherit; }
 
     .tabular {
       font-variant-numeric: tabular-nums;
@@ -752,6 +757,49 @@
     .dock-ics  { background: var(--royal); color: #ffffff; }
     .dock-print { background: #ffffff; color: var(--navy); border: 1px solid var(--line); }
 
+
+    /* === Tối ưu điện thoại: gọn, dễ chạm === */
+    @media (max-width:520px){
+      body{padding:8px 8px 92px}
+      .hero{border-radius:18px;padding:12px;margin-bottom:8px}
+      .hero-top{margin-bottom:8px;flex-wrap:nowrap}
+      .pill-offline{font-size:10px;padding:4px 8px}
+      .theme-btn{padding:5px 7px;font-size:10px}
+      .hero h1{font-size:17px}
+      .hero p{font-size:11px}
+      .status-badge{font-size:10px;padding:5px 8px;border-radius:10px}
+      .progress-wrap{margin-top:10px;padding-top:9px}
+      .card{border-radius:16px;padding:11px;margin-bottom:8px}
+      .card-head{margin-bottom:8px;flex-wrap:nowrap}
+      .card-sub{display:none}
+      .btn{min-height:36px;padding:7px 10px;border-radius:11px}
+      .acc-chip{min-width:96px;padding:7px 10px;border-radius:12px}
+      .kpi-grid{gap:6px;margin-bottom:8px}
+      .kpi{border-radius:14px;padding:9px 8px}
+      .kpi-val{font-size:13px}
+      .form-grid{gap:8px}
+      .form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+      .field label{font-size:11px;margin-bottom:3px}
+      .field input,.partial-row input{min-height:42px;padding:9px 10px;font-size:16px;border-radius:11px}
+      .quick-row{gap:5px;margin-top:7px}
+      .chip{min-height:32px;padding:5px 9px;border-radius:999px}
+      .check-grid{grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+      .check-box{padding:8px;font-size:11px;border-radius:11px}
+      .partial-box{margin-top:9px;padding-top:9px}
+      .row{padding:7px 0;font-size:12px}
+      .total-val{font-size:19px}
+      .footnote{font-size:10px;margin-top:7px}
+      .horizon-btn{padding:6px 7px}
+      .dock{padding:7px 8px calc(8px + env(safe-area-inset-bottom))}
+      .dock-btn{min-height:44px;border-radius:12px;padding:9px 4px}
+      .toast{margin-bottom:8px;padding:9px 11px}
+    }
+    @media (max-width:360px){
+      .pill-offline{display:none}
+      .hero-top{justify-content:flex-end}
+      .kpi-label{font-size:9px}
+      .kpi-val{font-size:12px}
+    }
     /* Print A4 Black & White */
     @media print {
       @page { size: A4 portrait; margin: 12mm; }
@@ -1016,11 +1064,10 @@
       const CYCLE_DAYS = 30;
 
       let state = { activeId: null, accounts: [] };
-      let fbConfig = { url: DEFAULT_FB_URL, node: 'nhac_han_mb', lastSync: '' };
       let horizon = 'auto';
       let toastTimer = null;
       let autoSyncTimer = null;
-      let fbConfig = { url: '', path: 'nhac_han_mb/default', auth: '' };
+      let fbConfig = { url: DEFAULT_FB_URL, path: 'nhac_han_mb/default', auth: '', lastSync: '' };
 
       function todayISO() {
         const now = new Date();
@@ -1109,40 +1156,17 @@
           const raw = localStorage.getItem(FB_CONFIG_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            fbConfig.url = (typeof parsed.url === 'string' && parsed.url.trim()) ? parsed.url.trim() : DEFAULT_FB_URL;
-            fbConfig.node = (typeof parsed.node === 'string' && parsed.node.trim()) ? parsed.node.trim() : 'nhac_han_mb';
-            fbConfig.lastSync = typeof parsed.lastSync === 'string' ? parsed.lastSync : '';
-          } else {
-            fbConfig.url = DEFAULT_FB_URL;
+            fbConfig.url = (parsed.url||'').trim() || DEFAULT_FB_URL;
+            fbConfig.path = (parsed.path||parsed.node||'nhac_han_mb/default').trim() || 'nhac_han_mb/default';
+            fbConfig.auth = parsed.auth || '';
+            fbConfig.lastSync = parsed.lastSync || '';
           }
-        } catch (e) {
-          fbConfig.url = DEFAULT_FB_URL;
-        }
-      }
-
-      function saveFbConfig() {
-        fbConfig.url = (document.getElementById('fbUrlInput').value || '').trim();
-        fbConfig.node = (document.getElementById('fbNodeInput').value || '').trim() || 'nhac_han_mb';
-        try {
-          localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fbConfig));
         } catch (e) {}
-      }
-
-      function syncFbForm() {
-        document.getElementById('fbUrlInput').value = fbConfig.url || DEFAULT_FB_URL;
-        document.getElementById('fbNodeInput').value = fbConfig.node || 'nhac_han_mb';
-        document.getElementById('syncMeta').textContent = fbConfig.lastSync
-          ? `Lần đồng bộ gần nhất: ${fbConfig.lastSync}`
-          : 'Chưa đồng bộ lần nào.';
-      }
-        } catch (e) {}
-        const urlEl = document.getElementById('fbUrl');
-        const pathEl = document.getElementById('fbPath');
-        const authEl = document.getElementById('fbAuth');
-        if (urlEl) urlEl.value = fbConfig.url;
-        if (pathEl) pathEl.value = fbConfig.path;
-        if (authEl) authEl.value = fbConfig.auth;
-        updateSyncUI(fbConfig.url ? 'offline' : 'offline', fbConfig.url ? 'Sẵn sàng đồng bộ' : 'Lưu cục bộ trên thiết bị');
+        const urlEl=document.getElementById('fbUrl'), pathEl=document.getElementById('fbPath'), authEl=document.getElementById('fbAuth');
+        if(urlEl) urlEl.value=fbConfig.url;
+        if(pathEl) pathEl.value=fbConfig.path;
+        if(authEl) authEl.value=fbConfig.auth;
+        updateSyncUI('offline', fbConfig.url ? 'Sẵn sàng đồng bộ' : 'Lưu cục bộ trên thiết bị');
       }
 
       function buildFbEndpoint() {
@@ -1621,7 +1645,7 @@
             path: String(document.getElementById('fbPath').value || 'nhac_han_mb/default').trim().replace(/^\/+|\/+$/g, '') || 'nhac_han_mb/default',
             auth: String(document.getElementById('fbAuth').value || '').trim()
           };
-          try { localStorage.setItem(FB_KEY, JSON.stringify(fbConfig)); } catch (e) {}
+          try { localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(fbConfig)); } catch (e) {}
           if (fbConfig.url) {
             updateSyncUI('offline', 'Đã lưu cấu hình — sẵn sàng đồng bộ.');
             showToast('Đã lưu cấu hình Firebase.', 'ok');
@@ -1633,7 +1657,7 @@
 
         document.getElementById('btnClearFb').addEventListener('click', () => {
           fbConfig = { url: '', path: 'nhac_han_mb/default', auth: '' };
-          try { localStorage.removeItem(FB_KEY); } catch (e) {}
+          try { localStorage.removeItem(FB_CONFIG_KEY); } catch (e) {}
           document.getElementById('fbUrl').value = '';
           document.getElementById('fbPath').value = 'nhac_han_mb/default';
           document.getElementById('fbAuth').value = '';
